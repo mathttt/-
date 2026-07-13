@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>정비례 관계 y=ax 그래프 형성평가</title>
+<style>
+  /* ===========================================================
+     디자인 토큰 (라벤더 파스텔 팔레트)
+     =========================================================== */
+  :root{
+    --bg-1:#F1ECFB;
+    --bg-2:#E4DAF9;
+    --panel:#FFFFFF;
+    --panel-border:#E6DDF8;
+    --ink:#382F5C;
+    --ink-soft:#786C9E;
+    --ink-faint:#A79BC9;
+    --accent:#7C6FD6;
+    --accent-dark:#5B4CBF;
+    --accent-light:#DED5F9;
+    --success:#5EBE93;
+    --success-bg:#E4F6ED;
+    --success-border:#BCE8D2;
+    --error:#E2698F;
+    --error-bg:#FCEAF1;
+    --error-border:#F4C4D6;
+    --grid-line:#EAE3F9;
+    --grid-line-strong:#CDBFEE;
+    --axis:#7C6FD6;
+    --point-selected:#FF8FBE;
+    --point-glow:rgba(255,143,190,0.35);
+    --line-preview:#B7A6EC;
+    --line-correct:#5EBE93;
+    --shadow: 0 10px 30px rgba(90, 70, 150, 0.12);
+    --radius-lg: 22px;
+    --radius-md: 14px;
+    --radius-sm: 8px;
+    font-family: 'Pretendard', 'Apple SD Gothic Neo', 'Malgun Gothic', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html,body{
+    margin:0; padding:0;
+    min-height:100vh;
+    background:
+      radial-gradient(circle at 10% 0%, #F6F1FD 0%, transparent 55%),
+      radial-gradient(circle at 90% 100%, #E9DEFA 0%, transparent 55%),
+      linear-gradient(160deg, var(--bg-1), var(--bg-2));
+    color:var(--ink);
+  }
+
+  .app-shell{
+    max-width:1180px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+  }
+
+  /* ---------- 헤더 ---------- */
+  header.top{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:22px;
+    padding:0 4px;
+  }
+  header.top .eyebrow{
+    display:inline-block;
+    font-size:12.5px;
+    font-weight:700;
+    letter-spacing:0.14em;
+    color:var(--accent-dark);
+    background:var(--accent-light);
+    padding:5px 12px;
+    border-radius:999px;
+    margin-bottom:8px;
+  }
+  header.top h1{
+    font-size:24px;
+    margin:0;
+    font-weight:800;
+    letter-spacing:-0.01em;
+  }
+  header.top .sub{
+    font-size:13.5px;
+    color:var(--ink-soft);
+  }
+
+  /* ---------- 메인 2단 레이아웃 ---------- */
+  main.quiz-layout{
+    display:grid;
+    grid-template-columns: 380px 1fr;
+    gap:26px;
+    align-items:start;
+  }
+  @media (max-width: 880px){
+    main.quiz-layout{ grid-template-columns: 1fr; }
+  }
+
+  .panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow);
+    padding:26px;
+  }
+
+  /* ---------- 좌측 패널 ---------- */
+  .left-panel{ display:flex; flex-direction:column; gap:20px; }
+
+  .status-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+  }
+  .status-chip{
+    display:flex;
+    flex-direction:column;
+    gap:2px;
+  }
+  .status-chip .label{ font-size:11.5px; color:var(--ink-faint); font-weight:600; letter-spacing:.03em;}
+  .status-chip .value{ font-size:19px; font-weight:800; color:var(--ink); }
+  .status-chip.score .value{ color:var(--accent-dark); }
+
+  .progress-track{
+    display:flex; gap:6px;
+  }
+  .progress-track .seg{
+    flex:1;
+    height:8px;
+    border-radius:6px;
+    background:var(--grid-line-strong);
+    opacity:.45;
+    transition:opacity .25s, background .25s;
+  }
+  .progress-track .seg.done{ background:var(--accent); opacity:1; }
+  .progress-track .seg.current{ background:var(--accent); opacity:.55; }
+
+  .equation-card{
+    background:linear-gradient(135deg,#F6F2FE,#EDE5FC);
+    border:1px solid var(--accent-light);
+    border-radius:var(--radius-md);
+    padding:22px 18px;
+    text-align:center;
+  }
+  .equation-card .eq-label{
+    font-size:12px; font-weight:700; color:var(--accent-dark);
+    letter-spacing:.08em; margin-bottom:6px;
+  }
+  .equation-card .eq-value{
+    font-size:44px;
+    font-weight:800;
+    color:var(--ink);
+    font-family: 'Cambria Math', Cambria, 'Times New Roman', serif;
+    letter-spacing:0.01em;
+  }
+
+  .instruction{
+    font-size:14px;
+    line-height:1.6;
+    color:var(--ink-soft);
+    background:var(--bg-1);
+    border-radius:var(--radius-sm);
+    padding:12px 14px;
+  }
+
+  .selected-points{
+    font-size:13.5px;
+    color:var(--ink);
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    min-height:20px;
+  }
+  .selected-points .pt-tag{
+    background:var(--accent-light);
+    color:var(--accent-dark);
+    font-weight:700;
+    padding:4px 10px;
+    border-radius:999px;
+    font-size:12.5px;
+  }
+  .selected-points .pt-tag.empty{
+    background:transparent;
+    border:1.5px dashed var(--grid-line-strong);
+    color:var(--ink-faint);
+    font-weight:600;
+  }
+
+  .feedback{
+    min-height:26px;
+    font-size:14.5px;
+    font-weight:700;
+    border-radius:var(--radius-sm);
+    padding:10px 12px;
+    display:none;
+    align-items:center;
+    gap:8px;
+  }
+  .feedback.show{ display:flex; }
+  .feedback.ok{ background:var(--success-bg); color:var(--success); border:1px solid var(--success-border); }
+  .feedback.no{ background:var(--error-bg); color:var(--error); border:1px solid var(--error-border); }
+  .feedback .hint-text{
+    display:block;
+    font-weight:500;
+    font-size:12.8px;
+    margin-top:2px;
+    color:inherit;
+    opacity:.9;
+  }
+
+  .attempts-note{
+    font-size:12px;
+    color:var(--ink-faint);
+    font-weight:600;
+  }
+
+  .btn-row{
+    display:flex;
+    gap:10px;
+    margin-top:2px;
+  }
+  button{
+    font-family:inherit;
+    cursor:pointer;
+    border:none;
+    border-radius:999px;
+    font-weight:700;
+    font-size:14.5px;
+    padding:12px 18px;
+    transition:transform .12s ease, box-shadow .12s ease, background .12s ease, opacity .12s ease;
+  }
+  button:active{ transform:scale(0.96); }
+  button:disabled{ opacity:.4; cursor:not-allowed; }
+
+  .btn-primary{
+    background:var(--accent);
+    color:#fff;
+    flex:1;
+    box-shadow:0 8px 18px rgba(124,111,214,0.35);
+  }
+  .btn-primary:hover:not(:disabled){ background:var(--accent-dark); }
+
+  .btn-ghost{
+    background:var(--bg-1);
+    color:var(--ink-soft);
+    border:1px solid var(--panel-border);
+  }
+  .btn-ghost:hover:not(:disabled){ background:var(--accent-light); color:var(--accent-dark); }
+
+  .btn-next{
+    background:var(--success);
+    color:#fff;
+    flex:1;
+    box-shadow:0 8px 18px rgba(94,190,147,0.35);
+    display:none;
+  }
+  .btn-next.show{ display:inline-block; }
+  .btn-next:hover{ background:#4CA97C; }
+
+  /* ---------- 우측 패널: 좌표평면 ---------- */
+  .right-panel{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+  }
+  .canvas-wrap{
+    position:relative;
+    line-height:0;
+    border-radius:var(--radius-md);
+    overflow:hidden;
+    background:#FFFFFF;
+    border:1px solid var(--panel-border);
+  }
+  canvas{ display:block; cursor:crosshair; touch-action:none; }
+
+  .legend{
+    display:flex;
+    gap:18px;
+    flex-wrap:wrap;
+    justify-content:center;
+    font-size:12.5px;
+    color:var(--ink-soft);
+    font-weight:600;
+  }
+  .legend span{ display:inline-flex; align-items:center; gap:6px; }
+  .legend .dot{
+    width:11px; height:11px; border-radius:50%; display:inline-block;
+  }
+  .legend .dot.sel{ background:var(--point-selected); }
+  .legend .dot.line{ background:var(--line-preview); }
+  .legend .dot.ans{ background:var(--line-correct); }
+
+  /* ---------- 결과 화면 ---------- */
+  .result-screen{ display:none; }
+  .result-screen.show{ display:block; }
+  main.quiz-layout.hide{ display:none; }
+
+  .result-card{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:var(--radius-lg);
+    box-shadow:var(--shadow);
+    padding:36px;
+    max-width:720px;
+    margin:0 auto;
+    text-align:center;
+  }
+  .result-card .badge{
+    width:74px;height:74px;border-radius:50%;
+    margin:0 auto 14px;
+    background:linear-gradient(135deg, var(--accent-light), #fff);
+    display:flex; align-items:center; justify-content:center;
+    font-size:34px;
+    border:1px solid var(--accent-light);
+  }
+  .result-card h2{ font-size:22px; margin:0 0 4px; }
+  .result-card .score-big{
+    font-size:52px; font-weight:800; color:var(--accent-dark);
+    margin:10px 0 2px;
+  }
+  .result-card .score-sub{ color:var(--ink-soft); font-size:14px; margin-bottom:24px; }
+
+  .review-list{
+    text-align:left;
+    display:flex;
+    flex-direction:column;
+    gap:10px;
+    margin:20px 0 26px;
+  }
+  .review-item{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:10px;
+    padding:12px 16px;
+    border-radius:var(--radius-sm);
+    font-size:14px;
+    font-weight:600;
+  }
+  .review-item.correct{ background:var(--success-bg); color:var(--success); }
+  .review-item.wrong{ background:var(--error-bg); color:var(--error); }
+  .review-item .qn{ min-width:64px; color:var(--ink); font-weight:700; }
+  .review-item .ans-note{ font-weight:500; font-size:12.8px; opacity:.9; }
+
+  .result-card .btn-primary{ max-width:220px; margin:0 auto; }
+
+  footer.tip{
+    text-align:center;
+    color:var(--ink-faint);
+    font-size:12px;
+    margin-top:26px;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-shell">
+
+  <header class="top">
+    <div>
+      <span class="eyebrow">중학교 1학년 수학 · 형성평가</span>
+      <h1>정비례 관계 y = ax 의 그래프</h1>
+      <div class="sub">격자점 두 개를 선택해서 그래프를 완성해 보세요.</div>
+    </div>
+  </header>
+
+  <!-- ===================== 퀴즈 화면 ===================== -->
+  <main class="quiz-layout" id="quizLayout">
+
+    <!-- 좌측: 문제 정보 -->
+    <section class="panel left-panel">
+
+      <div class="status-row">
+        <div class="status-chip">
+          <span class="label">문제</span>
+          <span class="value" id="progressText">1 / 5</span>
+        </div>
+        <div class="status-chip score">
+          <span class="label">현재 점수</span>
+          <span class="value" id="scoreText">0점</span>
+        </div>
+      </div>
+
+      <div class="progress-track" id="progressTrack"></div>
+
+      <div class="equation-card">
+        <div class="eq-label">다음 그래프를 그리세요</div>
+        <div class="eq-value" id="equationText">y = 3x</div>
+      </div>
+
+      <div class="instruction">
+        좌표평면에서 <strong>정수 격자점 두 개</strong>를 클릭하면 예상 그래프가 바로 보여요.
+        두 점을 모두 고른 뒤 <strong>[결정]</strong> 버튼을 눌러 채점하세요. (원점은 항상 지나가므로 선택할 수 없어요)
+      </div>
+
+      <div>
+        <div style="font-size:12px;font-weight:700;color:var(--ink-faint);letter-spacing:.03em;margin-bottom:6px;">선택한 점</div>
+        <div class="selected-points" id="selectedPointsBox">
+          <span class="pt-tag empty">점 1</span>
+          <span class="pt-tag empty">점 2</span>
+        </div>
+      </div>
+
+      <div class="feedback" id="feedbackBox">
+        <span></span>
+      </div>
+
+      <div class="attempts-note" id="attemptsNote">시도 0 / 2</div>
+
+      <div class="btn-row">
+        <button class="btn-ghost" id="clearBtn" type="button">다시 선택</button>
+        <button class="btn-primary" id="confirmBtn" type="button" disabled>결정</button>
+        <button class="btn-next" id="nextBtn" type="button">다음 문제</button>
+      </div>
+    </section>
+
+    <!-- 우측: 좌표평면 -->
+    <section class="panel right-panel">
+      <div class="canvas-wrap">
+        <canvas id="graphCanvas"></canvas>
+      </div>
+      <div class="legend">
+        <span><i class="dot sel"></i> 내가 선택한 점</span>
+        <span><i class="dot line"></i> 예상 그래프</span>
+        <span><i class="dot ans"></i> 정답 그래프</span>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================== 결과 화면 ===================== -->
+  <section class="result-screen" id="resultScreen">
+    <div class="result-card">
+      <div class="badge">🎓</div>
+      <h2>형성평가 결과</h2>
+      <div class="score-big" id="finalScore">0점</div>
+      <div class="score-sub" id="finalSummary">5문제 중 0문제 정답</div>
+
+      <div class="review-list" id="reviewList"></div>
+
+      <button class="btn-primary" id="restartBtn" type="button">다시 풀기</button>
+    </div>
+  </section>
+
+  <footer class="tip">정비례 관계 y = ax 의 그래프는 항상 원점을 지나는 직선입니다.</footer>
+
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ===========================================================
+     0. 전역 상태
+     =========================================================== */
+  const TOTAL_QUESTIONS = 5;
+  const POINTS_PER_QUESTION = 20; // 5문제 * 20점 = 100점
+  const MAX_ATTEMPTS = 2;
+  const RANGE = 10; // 좌표축 -10 ~ 10
+
+  let problems = [];        // [{a: number}, ...] 이번 회차 문제 목록
+  let results = [];         // [{a, solved: bool}, ...] 채점 결과 기록
+  let currentIndex = 0;     // 현재 문제 인덱스 (0-based)
+  let score = 0;
+  let attempts = 0;         // 현재 문제 시도 횟수
+  let selectedPoints = [];  // 현재 선택된 격자점 [{x,y}, ...] 최대 2개
+  let locked = false;       // 정답 확정 후 입력 잠금 여부
+  let showAnswerLine = false; // 정답 라인을 강제로 보여줄지 여부(오답 소진 시)
+
+  /* ===========================================================
+     1. DOM 참조
+     =========================================================== */
+  const canvas = document.getElementById('graphCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const progressText = document.getElementById('progressText');
+  const scoreText = document.getElementById('scoreText');
+  const progressTrack = document.getElementById('progressTrack');
+  const equationText = document.getElementById('equationText');
+  const selectedPointsBox = document.getElementById('selectedPointsBox');
+  const feedbackBox = document.getElementById('feedbackBox');
+  const attemptsNote = document.getElementById('attemptsNote');
+
+  const clearBtn = document.getElementById('clearBtn');
+  const confirmBtn = document.getElementById('confirmBtn');
+  const nextBtn = document.getElementById('nextBtn');
+
+  const quizLayout = document.getElementById('quizLayout');
+  const resultScreen = document.getElementById('resultScreen');
+  const finalScore = document.getElementById('finalScore');
+  const finalSummary = document.getElementById('finalSummary');
+  const reviewList = document.getElementById('reviewList');
+  const restartBtn = document.getElementById('restartBtn');
+
+  /* ===========================================================
+     2. 캔버스 좌표 매핑 설정
+     =========================================================== */
+  // 논리적 표시 크기(px). 실제 픽셀은 DPR을 곱해 선명하게 렌더링한다.
+  const SIZE = 560;
+  const PADDING = 34; // 축 숫자 라벨을 위한 여백
+  const UNIT = (SIZE - PADDING * 2) / (RANGE * 2); // 1칸(1단위)의 픽셀 크기
+
+  function setupCanvasResolution(){
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = SIZE * dpr;
+    canvas.height = SIZE * dpr;
+    canvas.style.width = SIZE + 'px';
+    canvas.style.height = SIZE + 'px';
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+
+  // 수학 좌표 -> 캔버스 픽셀 좌표
+  function toPixel(x, y){
+    return {
+      px: PADDING + (x + RANGE) * UNIT,
+      py: PADDING + (RANGE - y) * UNIT
+    };
+  }
+
+  // 캔버스 픽셀 좌표(클릭 위치) -> 가장 가까운 정수 격자점
+  function toGrid(px, py){
+    let gx = Math.round((px - PADDING) / UNIT - RANGE);
+    let gy = Math.round(RANGE - (py - PADDING) / UNIT);
+    gx = Math.max(-RANGE, Math.min(RANGE, gx));
+    gy = Math.max(-RANGE, Math.min(RANGE, gy));
+    return { x: gx, y: gy };
+  }
+
+  /* ===========================================================
+     3. 문제 생성
+     =========================================================== */
+  function shuffle(arr){
+    const a = arr.slice();
+    for(let i = a.length - 1; i > 0; i--){
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // a는 -5~5 사이의 0이 아닌 정수. 중복 없이 5개 생성.
+  function generateProblems(){
+    const pool = [-5,-4,-3,-2,-1,1,2,3,4,5];
+    const chosen = shuffle(pool).slice(0, TOTAL_QUESTIONS);
+    return chosen.map(a => ({ a }));
+  }
+
+  function formatEquation(a){
+    if(a === 1) return 'y = x';
+    if(a === -1) return 'y = -x';
+    return 'y = ' + a + 'x';
+  }
+
+  /* ===========================================================
+     4. 좌표평면 그리기
+     =========================================================== */
+  function drawGrid(){
+    ctx.clearRect(0, 0, SIZE, SIZE);
+
+    // 배경
+    ctx.fillStyle = '#FFFFFF';
+    ctx.fillRect(0, 0, SIZE, SIZE);
+
+    // 모눈(1칸 간격)
+    ctx.lineWidth = 1;
+    for(let i = -RANGE; i <= RANGE; i++){
+      const isAxis = (i === 0);
+      const isMajor = (i % 5 === 0);
+      ctx.strokeStyle = isMajor ? getCss('--grid-line-strong') : getCss('--grid-line');
+      if(isAxis) continue; // 축은 따로 진하게 그림
+
+      // 세로선
+      let p1 = toPixel(i, RANGE), p2 = toPixel(i, -RANGE);
+      ctx.beginPath();
+      ctx.moveTo(p1.px, p1.py);
+      ctx.lineTo(p2.px, p2.py);
+      ctx.stroke();
+
+      // 가로선
+      p1 = toPixel(-RANGE, i); p2 = toPixel(RANGE, i);
+      ctx.beginPath();
+      ctx.moveTo(p1.px, p1.py);
+      ctx.lineTo(p2.px, p2.py);
+      ctx.stroke();
+    }
+
+    // x축, y축 (진하게)
+    ctx.strokeStyle = getCss('--axis');
+    ctx.lineWidth = 2;
+    let a1 = toPixel(-RANGE, 0), a2 = toPixel(RANGE, 0);
+    ctx.beginPath(); ctx.moveTo(a1.px, a1.py); ctx.lineTo(a2.px, a2.py); ctx.stroke();
+    let b1 = toPixel(0, -RANGE), b2 = toPixel(0, RANGE);
+    ctx.beginPath(); ctx.moveTo(b1.px, b1.py); ctx.lineTo(b2.px, b2.py); ctx.stroke();
+
+    // 숫자 라벨 (짝수 위치 + 끝값 표시, 0은 원점 부근에 한번만)
+    ctx.fillStyle = getCss('--ink-soft');
+    ctx.font = '11px Pretendard, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    for(let i = -RANGE; i <= RANGE; i += 2){
+      if(i === 0) continue;
+      const p = toPixel(i, 0);
+      ctx.fillText(String(i), p.px, p.py + 5);
+    }
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'middle';
+    for(let i = -RANGE; i <= RANGE; i += 2){
+      if(i === 0) continue;
+      const p = toPixel(0, i);
+      ctx.fillText(String(i), p.px - 5, p.py);
+    }
+    // 원점 표시
+    ctx.textAlign = 'right';
+    ctx.textBaseline = 'top';
+    const origin = toPixel(0,0);
+    ctx.fillText('0', origin.px - 5, origin.py + 5);
+
+    // 축 끝 화살표(간단한 삼각형)
+    drawArrow(a2.px, a2.py, 'right');
+    drawArrow(b1.px, b1.py, 'up');
+  }
+
+  function drawArrow(px, py, dir){
+    ctx.fillStyle = getCss('--axis');
+    ctx.beginPath();
+    if(dir === 'right'){
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - 8, py - 5);
+      ctx.lineTo(px - 8, py + 5);
+    } else {
+      ctx.moveTo(px, py);
+      ctx.lineTo(px - 5, py + 8);
+      ctx.lineTo(px + 5, py + 8);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  function getCss(varName){
+    return getComputedStyle(document.documentElement).getPropertyValue(varName).trim();
+  }
+
+  // 기울기 m을 이용해 좌표평면 끝에서 끝까지 이어지는 직선을 그린다.
+  function drawInfiniteLine(m, color, dashed){
+    // x = -RANGE, x = RANGE 지점의 y값을 계산 (평면 범위를 벗어나면 잘라서 그려도 caveat 없음: clip 사용)
+    const y1 = m * (-RANGE);
+    const y2 = m * (RANGE);
+    const p1 = toPixel(-RANGE, y1);
+    const p2 = toPixel(RANGE, y2);
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(PADDING, PADDING, SIZE - PADDING * 2, SIZE - PADDING * 2);
+    ctx.clip();
+
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    if(dashed) ctx.setLineDash([7, 6]); else ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(p1.px, p1.py);
+    ctx.lineTo(p2.px, p2.py);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function drawPoint(x, y, color, radius, glow){
+    const p = toPixel(x, y);
+    if(glow){
+      ctx.save();
+      ctx.shadowColor = getCss('--point-glow');
+      ctx.shadowBlur = 16;
+    }
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(p.px, p.py, radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.stroke();
+    if(glow) ctx.restore();
+  }
+
+  // 현재 상태(격자, 미리보기 선, 선택 점, 정답 선)를 종합해 다시 그린다.
+  function render(){
+    drawGrid();
+
+    const a = problems[currentIndex].a;
+
+    // 정답을 공개해야 하는 상황(오답 2회 소진 또는 정답 처리 후)이면 정답 직선을 표시
+    if(showAnswerLine){
+      drawInfiniteLine(a, getCss('--line-correct'), false);
+    } else if(selectedPoints.length >= 1){
+      // 선택된 점으로부터 기울기 미리보기 계산
+      let m = null;
+      if(selectedPoints.length === 2){
+        const [p1, p2] = selectedPoints;
+        if(p2.x !== p1.x){
+          m = (p2.y - p1.y) / (p2.x - p1.x);
+        }
+      } else {
+        const p = selectedPoints[0];
+        if(p.x !== 0){
+          m = p.y / p.x;
+        }
+      }
+      if(m !== null){
+        drawInfiniteLine(m, getCss('--line-preview'), true);
+      }
+    }
+
+    // 선택한 점 표시
+    selectedPoints.forEach(p => drawPoint(p.x, p.y, getCss('--point-selected'), 7, true));
+  }
+
+  /* ===========================================================
+     5. 클릭 처리 (격자점 선택)
+     =========================================================== */
+  function getEventPos(e){
+    const rect = canvas.getBoundingClientRect();
+    const clientX = (e.touches ? e.touches[0].clientX : e.clientX);
+    const clientY = (e.touches ? e.touches[0].clientY : e.clientY);
+    return { px: clientX - rect.left, py: clientY - rect.top };
+  }
+
+  function samePoint(p1, p2){
+    return p1.x === p2.x && p1.y === p2.y;
+  }
+
+  function onCanvasClick(e){
+    if(locked) return;
+    const pos = getEventPos(e);
+    const g = toGrid(pos.px, pos.py);
+
+    // 원점은 항상 모든 y=ax 그래프가 지나가는 자명한 점이므로 선택 대상에서 제외
+    if(g.x === 0 && g.y === 0) return;
+
+    const existingIndex = selectedPoints.findIndex(p => samePoint(p, g));
+    if(existingIndex !== -1){
+      // 이미 선택된 점을 다시 클릭하면 선택 해제
+      selectedPoints.splice(existingIndex, 1);
+    } else if(selectedPoints.length < 2){
+      selectedPoints.push(g);
+    } else {
+      // 이미 2개가 선택된 상태에서 새 점을 클릭하면 가장 먼저 찍은 점을 교체
+      selectedPoints.shift();
+      selectedPoints.push(g);
+    }
+
+    updateSelectedPointsUI();
+    updateConfirmState();
+    render();
+  }
+
+  canvas.addEventListener('click', onCanvasClick);
+
+  /* ===========================================================
+     6. UI 갱신 함수
+     =========================================================== */
+  function updateSelectedPointsUI(){
+    selectedPointsBox.innerHTML = '';
+    for(let i = 0; i < 2; i++){
+      const span = document.createElement('span');
+      if(selectedPoints[i]){
+        span.className = 'pt-tag';
+        span.textContent = '(' + selectedPoints[i].x + ', ' + selectedPoints[i].y + ')';
+      } else {
+        span.className = 'pt-tag empty';
+        span.textContent = '점 ' + (i + 1);
+      }
+      selectedPointsBox.appendChild(span);
+    }
+  }
+
+  function updateConfirmState(){
+    confirmBtn.disabled = (selectedPoints.length !== 2) || locked;
+  }
+
+  function updateProgressUI(){
+    progressText.textContent = (currentIndex + 1) + ' / ' + TOTAL_QUESTIONS;
+    scoreText.textContent = score + '점';
+
+    progressTrack.innerHTML = '';
+    for(let i = 0; i < TOTAL_QUESTIONS; i++){
+      const seg = document.createElement('div');
+      seg.className = 'seg';
+      if(i < currentIndex) seg.classList.add('done');
+      else if(i === currentIndex) seg.classList.add('current');
+      progressTrack.appendChild(seg);
+    }
+  }
+
+  function setFeedback(type, mainText, hintText){
+    feedbackBox.className = 'feedback show ' + type;
+    feedbackBox.innerHTML = '<span>' + mainText + (hintText ? '<span class="hint-text">' + hintText + '</span>' : '') + '</span>';
+  }
+
+  function clearFeedback(){
+    feedbackBox.className = 'feedback';
+    feedbackBox.innerHTML = '<span></span>';
+  }
+
+  function updateAttemptsNote(){
+    attemptsNote.textContent = '시도 ' + attempts + ' / ' + MAX_ATTEMPTS;
+  }
+
+  /* ===========================================================
+     7. 문제 로드 / 채점 / 다음 문제
+     =========================================================== */
+  function loadProblem(){
+    const a = problems[currentIndex].a;
+    equationText.textContent = formatEquation(a);
+
+    selectedPoints = [];
+    attempts = 0;
+    locked = false;
+    showAnswerLine = false;
+
+    updateSelectedPointsUI();
+    updateConfirmState();
+    updateProgressUI();
+    updateAttemptsNote();
+    clearFeedback();
+
+    clearBtn.disabled = false;
+    nextBtn.classList.remove('show');
+    confirmBtn.style.display = 'inline-block';
+    clearBtn.style.display = 'inline-block';
+
+    render();
+  }
+
+  function hintPointsText(a){
+    return '(1, ' + a + '), (2, ' + (a * 2) + ')를 지나요.';
+  }
+
+  function checkAnswer(){
+    if(selectedPoints.length !== 2 || locked) return;
+    const a = problems[currentIndex].a;
+    attempts++;
+    updateAttemptsNote();
+
+    const bothOnLine = selectedPoints.every(p => p.y === a * p.x);
+
+    if(bothOnLine){
+      // 정답 처리
+      score += POINTS_PER_QUESTION;
+      results[currentIndex] = { a, solved: true };
+      locked = true;
+      showAnswerLine = true;
+      setFeedback('ok', '정답! 🎉');
+      updateProgressUI();
+      finishProblemUI();
+      render();
+      return;
+    }
+
+    // 오답 처리
+    if(attempts >= MAX_ATTEMPTS){
+      results[currentIndex] = { a, solved: false };
+      locked = true;
+      showAnswerLine = true;
+      setFeedback('no', '아쉬워요! 정답 그래프를 확인해 보세요.', hintPointsText(a));
+      finishProblemUI();
+      render();
+    } else {
+      setFeedback('no', '다시 시도해 보세요.', hintPointsText(a));
+      // 다시 시도할 수 있도록 선택만 초기화 (문제는 유지)
+      selectedPoints = [];
+      updateSelectedPointsUI();
+      updateConfirmState();
+      render();
+    }
+  }
+
+  function finishProblemUI(){
+    confirmBtn.style.display = 'none';
+    clearBtn.style.display = 'none';
+    nextBtn.classList.add('show');
+    nextBtn.textContent = (currentIndex === TOTAL_QUESTIONS - 1) ? '결과 보기' : '다음 문제';
+  }
+
+  function goNext(){
+    currentIndex++;
+    if(currentIndex >= TOTAL_QUESTIONS){
+      showResults();
+    } else {
+      loadProblem();
+    }
+  }
+
+  /* ===========================================================
+     8. 결과 화면
+     =========================================================== */
+  function showResults(){
+    quizLayout.classList.add('hide');
+    resultScreen.classList.add('show');
+
+    const correctCount = results.filter(r => r.solved).length;
+    finalScore.textContent = score + '점';
+    finalSummary.textContent = TOTAL_QUESTIONS + '문제 중 ' + correctCount + '문제 정답';
+
+    reviewList.innerHTML = '';
+    results.forEach((r, idx) => {
+      const item = document.createElement('div');
+      item.className = 'review-item ' + (r.solved ? 'correct' : 'wrong');
+      const qn = document.createElement('span');
+      qn.className = 'qn';
+      qn.textContent = '문제 ' + (idx + 1);
+      const eq = document.createElement('span');
+      eq.style.flex = '1';
+      eq.textContent = formatEquation(r.a) + (r.solved ? ' — 정답' : ' — 오답');
+      const note = document.createElement('span');
+      note.className = 'ans-note';
+      note.textContent = r.solved ? '' : hintPointsText(r.a);
+
+      item.appendChild(qn);
+      item.appendChild(eq);
+      item.appendChild(note);
+      reviewList.appendChild(item);
+    });
+  }
+
+  /* ===========================================================
+     9. 초기화 / 다시 풀기
+     =========================================================== */
+  function startQuiz(){
+    problems = generateProblems();
+    results = [];
+    currentIndex = 0;
+    score = 0;
+
+    quizLayout.classList.remove('hide');
+    resultScreen.classList.remove('show');
+
+    setupCanvasResolution();
+    loadProblem();
+  }
+
+  /* ===========================================================
+     10. 이벤트 바인딩
+     =========================================================== */
+  confirmBtn.addEventListener('click', checkAnswer);
+  nextBtn.addEventListener('click', goNext);
+  restartBtn.addEventListener('click', startQuiz);
+  clearBtn.addEventListener('click', function(){
+    if(locked) return;
+    selectedPoints = [];
+    updateSelectedPointsUI();
+    updateConfirmState();
+    render();
+  });
+
+  window.addEventListener('resize', function(){
+    // 해상도(DPR) 변경 대응: 다시 세팅 후 즉시 재렌더링
+    setupCanvasResolution();
+    render();
+  });
+
+  /* ===========================================================
+     11. 시작
+     =========================================================== */
+  startQuiz();
+
+})();
+</script>
+</body>
+</html>
